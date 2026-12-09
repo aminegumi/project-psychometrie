@@ -30,4 +30,4 @@ The port is mapped to loopback. The image uses a non-root UID, read-only filesys
 - CodeQL analysis and Dependabot configuration.
 - Manual optional GHCR publication and Sonar scan. Neither publication nor Sonar is executed automatically; Sonar requires configured secrets and project key.
 
-See [CI runs](https://github.com/aminegumi/spring-boot-cicd-starter/actions) for observed validation. No external deployment or registry publishing is claimed.
+[Maven verification](https://github.com/aminegumi/spring-boot-cicd-starter/actions/runs/48355548112) and [Docker runtime verification](https://github.com/aminegumi/spring-boot-cicd-starter/actions/runs/48355548104) both passed before [PR #16](https://github.com/aminegumi/spring-boot-cicd-starter/pull/16) was merged. The tested image was uploaded as a workflow artifact with seven-day retention. CodeQL, Sonar and GHCR publication were not verified in these two runs. No external deployment or registry publishing is claimed.
