@@ -1,19 +1,33 @@
 # Spring Boot CI/CD Starter
 
-A minimal Spring Boot backend scaffold with an HTTP controller and automation definitions. It is not a completed psychometric assessment application.
+A minimal stateless Java 17 / Spring Boot HTTP service, not a psychometric application. No database or external credentials are required to run it. Unused JPA/MySQL dependencies were removed because the scaffold contains no domain entities.
 
-## Components
-- Maven wrapper, Spring Boot, Dockerfile and Docker Compose.
-- GitHub Actions workflows for CI, CodeQL, Docker build/publication and Sonar analysis.
-- Dependabot configuration.
+## Local development
 
-## Key files
-- [pom.xml](pom.xml)
-- [Controller](src/main/java/project/api/v1/HelloController.java)
-- [Workflow definitions](.github/workflows)
+```bash
+mvn verify
+mvn spring-boot:run
+curl http://localhost:8085/api/v1/hello
+curl http://localhost:8085/actuator/health
+```
 
-## Development
-Use the JDK version declared in the Maven project and run ./mvnw test or ./mvnw spring-boot:run (mvnw.cmd on Windows). Workflow success and clean-environment setup have not been verified.
+Expected responses: Backend OK and health UP. Other endpoints are denied, including detailed Actuator data. No cross-origin access is enabled. This is a starter, not a production authentication system.
 
-## Scope
-An infrastructure and software engineering exercise; domain features and deployment validation remain outside the verified scope.
+## Container
+
+```bash
+docker compose up --build -d
+curl http://localhost:8085/actuator/health
+docker compose down
+```
+
+The port is mapped to loopback. The image uses a non-root UID, read-only filesystem and temporary /tmp in Compose.
+
+## Automation
+
+- Maven verify with HTTP contract tests and JaCoCo reports.
+- Docker build and actual runtime checks of health, hello, denied endpoints and non-root configuration.
+- CodeQL analysis and Dependabot configuration.
+- Manual optional GHCR publication and Sonar scan. Neither publication nor Sonar is executed automatically; Sonar requires configured secrets and project key.
+
+See [CI runs](https://github.com/aminegumi/spring-boot-cicd-starter/actions) for observed validation. No external deployment or registry publishing is claimed.
