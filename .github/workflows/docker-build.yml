@@ -1,49 +1,40 @@
-name: Docker Build (no deploy)
-
+name: Docker Build and runtime smoke test
 on:
   push:
-    branches: [ main, develop ]
-    paths:
-      - 'Dockerfile'
-      - 'pom.xml'
-      - '**/*.java'
-      - '.github/workflows/docker-build.yml'
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
-
+    branches: [main, develop]
+permissions:
+  contents: read
 jobs:
   build-image:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up JDK 23
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '23'
-          cache: 'maven'
-
-      - name: Build jar
-        run: mvn -B -q -DskipTests package
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image (load locally on runner)
-        uses: docker/build-push-action@v6
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./Dockerfile
-          tags: app-backend:ci-${{ github.sha }}
+          tags: starter:ci
           load: true
-
-      - name: Save image to artifact
-        run: docker save app-backend:ci-${{ github.sha }} -o app-backend-${{ github.sha }}.tar
-
-      - name: Upload image artifact
-        uses: actions/upload-artifact@v4
+      - name: Verify running container and least privilege
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect starter:ci --format '{{.Config.User}}')" = 10001
+          docker run -d --name starter-ci --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8085:8085 starter:ci
+          trap 'docker logs starter-ci; docker rm -f starter-ci' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8085/actuator/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          python -c 'import json; assert json.load(open("/tmp/health.json"))["status"] == "UP"'
+          test "$(curl -fsS http://127.0.0.1:8085/api/v1/hello)" = "Backend OK"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/actuator/env)" = 403
+          echo "Container runtime, health, hello and denied actuator endpoint verified."
+      - name: Save tested image
+        run: docker save starter:ci -o starter-ci.tar
+      - uses: actions/upload-artifact@v4
         with:
-          name: app-backend-image
-          path: app-backend-${{ github.sha }}.tar
+          name: verified-container
+          path: starter-ci.tar
           retention-days: 7

@@ -8,7 +8,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/app-backend
+  IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/spring-boot-cicd-starter
 
 jobs:
   publish:
@@ -19,11 +19,11 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '23'
+          java-version: '17'
           cache: 'maven'
 
       - name: Build jar
-        run: mvn -B -q -DskipTests package
+        run: mvn -B verify
 
       - name: Docker login GHCR
         uses: docker/login-action@v3
